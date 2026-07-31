@@ -6,13 +6,43 @@ import type { Lead } from "@/lib/types";
  * (and will sometimes re-surface the same company from a different source), so
  * dedupe lives here rather than in the tool.
  */
+/**
+ * Hosts that many unrelated businesses share. OpenStreetMap `website` tags
+ * frequently point at a Facebook page or a site-builder subdomain, and keying
+ * on those would silently merge every such business into a single lead.
+ */
+const SHARED_HOSTS = [
+  "facebook.com",
+  "instagram.com",
+  "linktr.ee",
+  "linkedin.com",
+  "twitter.com",
+  "x.com",
+  "sites.google.com",
+  "business.site",
+  "google.com",
+  "yelp.com",
+  "wixsite.com",
+  "weebly.com",
+  "wordpress.com",
+  "blogspot.com",
+  "square.site",
+  "godaddysites.com",
+  "myshopify.com",
+  "squarespace.com",
+];
+
+function isSharedHost(domain: string): boolean {
+  return SHARED_HOSTS.some((host) => domain === host || domain.endsWith(`.${host}`));
+}
+
 export class LeadStore {
   private readonly byKey = new Map<string, Lead>();
   private counter = 0;
 
   private static key(lead: Pick<Lead, "company" | "website" | "domain" | "city">): string {
     const domain = lead.domain ?? (lead.website ? domainOfUrl(lead.website) : undefined);
-    if (domain) return `d:${domain}`;
+    if (domain && !isSharedHost(domain)) return `d:${domain}`;
     return `n:${lead.company.toLowerCase().replace(/[^a-z0-9]/g, "")}|${(lead.city ?? "")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "")}`;
