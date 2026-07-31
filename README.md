@@ -20,14 +20,20 @@ from scratch against public sources.
 
 ```bash
 npm install
-cp .env.example .env.local     # add your ANTHROPIC_API_KEY
 npm run dev
 ```
 
-Open <http://localhost:3000>. Get an API key at
-[console.anthropic.com](https://console.anthropic.com/settings/keys).
+Open <http://localhost:3000>. You need one of two credentials — the app detects
+which you have:
 
-Check the data sources are reachable at any time:
+| | How | When it's used |
+| --- | --- | --- |
+| **Claude Code** | Already logged in to [Claude Code](https://claude.ai/code)? Nothing to do. | No API key present. Runs through the Agent SDK on your existing login — zero setup, good for local development. |
+| **API key** | `cp .env.example .env.local` and set `ANTHROPIC_API_KEY` | Preferred whenever set. The only option that works when deployed, since a server has no Claude Code login. |
+
+Force one with `PROSPECTOR_BACKEND=api` or `PROSPECTOR_BACKEND=claude-code`.
+
+Check credentials and data sources are reachable at any time:
 
 ```bash
 curl -s localhost:3000/api/selftest | jq

@@ -42,7 +42,12 @@ export const runWithApi: Backend = async ({ prompt, tools, emit, signal }) => {
   let outputTokens = 0;
 
   for await (const message of runner) {
-    inputTokens += message.usage.input_tokens ?? 0;
+    // input_tokens counts only the uncached remainder, so cached prefixes have
+    // to be added back for the figure to mean "prompt size".
+    inputTokens +=
+      (message.usage.input_tokens ?? 0) +
+      (message.usage.cache_read_input_tokens ?? 0) +
+      (message.usage.cache_creation_input_tokens ?? 0);
     outputTokens += message.usage.output_tokens ?? 0;
 
     for (const block of message.content) {

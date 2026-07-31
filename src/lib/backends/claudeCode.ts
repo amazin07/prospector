@@ -85,10 +85,6 @@ export const runWithClaudeCode: Backend = async ({ prompt, tools, emit, signal }
 
   for await (const message of stream) {
     if (message.type === "assistant") {
-      const usage = message.message.usage;
-      inputTokens += usage?.input_tokens ?? 0;
-      outputTokens += usage?.output_tokens ?? 0;
-
       for (const block of message.message.content) {
         if (block.type === "thinking" && block.thinking.trim()) {
           emit({ type: "thinking", text: block.thinking.trim() });
@@ -97,6 +93,13 @@ export const runWithClaudeCode: Backend = async ({ prompt, tools, emit, signal }
         }
       }
     } else if (message.type === "result") {
+      // Take totals from the result message: per-assistant-message usage covers
+      // only the final streamed chunk, so summing it wildly under-reports a run.
+      for (const model of Object.values(message.modelUsage ?? {})) {
+        inputTokens += model.inputTokens + model.cacheReadInputTokens + model.cacheCreationInputTokens;
+        outputTokens += model.outputTokens;
+      }
+
       if (message.subtype !== "success") {
         emit({
           type: "error",
