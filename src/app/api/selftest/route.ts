@@ -1,3 +1,4 @@
+import { resolveBackend } from "@/lib/agent";
 import { enrichSite } from "@/lib/sources/enrich";
 import { searchPlaces } from "@/lib/sources/places";
 import { verifyEmail } from "@/lib/sources/verify";
@@ -78,9 +79,13 @@ export async function GET(): Promise<Response> {
       (r) => ({ status: r.status, confidence: r.confidence }),
     ),
     timed(
-      "anthropic_key",
-      async () => Boolean(process.env.ANTHROPIC_API_KEY),
-      (present) => ({ present }),
+      "model_access",
+      async () => {
+        const backend = await resolveBackend();
+        if ("error" in backend) throw new Error(backend.error);
+        return backend;
+      },
+      (backend) => ({ backend: backend.id, detail: backend.reason }),
     ),
   ]);
 

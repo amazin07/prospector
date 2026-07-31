@@ -1,4 +1,4 @@
-import { runAgent } from "@/lib/agent";
+import { resolveBackend, runAgent } from "@/lib/agent";
 import type { AgentEvent } from "@/lib/types";
 
 // The agent uses node:dns for MX checks and fetches arbitrary third-party
@@ -21,6 +21,13 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (prompt.length > 4000) {
     return Response.json({ error: "That prompt is too long (max 4000 chars)." }, { status: 400 });
+  }
+
+  // Fail loudly before opening a stream, so a misconfigured install shows a
+  // real error instead of an empty run.
+  const backend = await resolveBackend();
+  if ("error" in backend) {
+    return Response.json({ error: backend.error }, { status: 503 });
   }
 
   const encoder = new TextEncoder();
@@ -52,15 +59,6 @@ export async function POST(req: Request): Promise<Response> {
       }, 15_000);
 
       try {
-        if (!process.env.ANTHROPIC_API_KEY) {
-          send({
-            type: "error",
-            message:
-              "No ANTHROPIC_API_KEY found. Add one to .env.local (see .env.example) and restart the dev server.",
-          });
-          return;
-        }
-
         const { stats } = await runAgent(prompt, send, req.signal);
         send({ type: "done", stats });
       } catch (err) {
